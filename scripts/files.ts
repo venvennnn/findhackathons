@@ -4,7 +4,7 @@ const dir = process.env.DATA_DIR ? new URL(`file://${process.env.DATA_DIR}/`) : 
 const read = (n: string) => JSON.parse(readFileSync(new URL(n, dir), "utf8"));
 /** One entry per line, so each change is easy to read on GitHub. */
 const lines = (v: unknown[]) => (v.length ? `[\n${v.map((x) => JSON.stringify(x)).join(",\n")}\n]\n` : "[]\n");
-export type State = { rates: Rates; lastSearch: string | null; lastWeekly: string | null; lastAlert: string | null };
+export type State = { rates: Rates; lastSearch: string | null };
 export type Skipped = { name: string; url: string; on: string };
 export const getListings = (): Listing[] => read("listings.json");
 export const getSkipped = (): Skipped[] => read("skipped.json");

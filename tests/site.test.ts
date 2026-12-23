@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calendarFile, feedLinks, googleLink } from "../lib/calendar.ts";
 import { LISTINGS, RATES } from "../lib/data.ts";
-import { isBlocked, runBy, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isBig, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
+import { isBlocked, runBy, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
 import { readDay, readFound, readPrize, readRates } from "../lib/sources.ts";
 import { readReview, reviewBody, split } from "../lib/review.ts";
 
@@ -70,18 +70,13 @@ test("repeats are spotted", () => {
 });
 test("checklist: ticks are read back exactly", () => {
   const a = make({ name: "Alpha", prize: { cur: "USD", lo: 50000 } }), b = make({ name: "Beta", url: "https://example.com/b" }), c = make({ name: "Gamma", url: "https://example.com/c" });
-  assert.ok(isBig(a, RATES) && !isBig(b, RATES));
   const body = reviewBody([a, b, c], RATES, "Hi");
-  assert.equal((body.match(/Also email/g) ?? []).length, 1);
   assert.deepEqual(readReview(body, T).no.map((l) => l.name), ["Alpha", "Beta", "Gamma"]);
   const ticked = body.replace("- [ ] **Beta**", "- [x] **Beta**").replaceAll("\n", "\r\n");
-  assert.deepEqual(readReview(ticked, T).yes.map((y) => [y.listing.name, y.alert]), [["Beta", false]]);
-  // An alert tick alone doesn't add the listing.
-  const alertOnly = body.replace("  - [ ] Also", "  - [x] Also");
-  assert.equal(readReview(alertOnly, T).yes.length, 0);
-  const all = alertOnly.replace("- [ ] **Add everything", "- [x] **Add everything");
-  assert.deepEqual(readReview(all, T).yes.map((y) => y.alert), [true, false, false]);
-  assert.deepEqual(readReview(all, T).yes[0].listing, a);
+  assert.deepEqual(readReview(ticked, T).yes.map((y) => y.name), ["Beta"]);
+  const all = body.replace("- [ ] **Add everything", "- [x] **Add everything");
+  assert.deepEqual(readReview(all, T).yes.length, 3);
+  assert.deepEqual(readReview(all, T).yes[0], a);
   assert.equal(readReview(all, "2027-02-01").expired, 3);
 });
 test("checklist: text from a website can't tick itself or add hidden notes", () => {

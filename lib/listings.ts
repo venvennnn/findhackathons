@@ -124,9 +124,6 @@ export function picksText(p: Picks) {
   return [...names, ...(p.q.trim() ? [`"${p.q.trim()}"`] : [])].join(", ");
 }
 
-/* Big enough for an alert: Rs 10 lakh or more in cash, or a very well-known host */
-const KNOWN = /\b(google|deepmind|kaggle|nasa|openai|anthropic|microsoft|nvidia|amazon|aws|meta|apple|isro|y combinator)\b/i;
-export const isBig = (l: Listing, r: Rates) => cashUsd(l, r) >= inUsd(1_000_000, "INR", r) || (l.type !== "grant" && KNOWN.test(l.host));
 
 /* Spotting repeats */
 export function urlKey(url: string) {

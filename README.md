@@ -8,7 +8,8 @@ There is no database. The whole list is one file, `data/listings.json`, and the 
 
 1. **You add and remove listings yourself,** by ticking rows in the Google Sheet and asking Claude to refresh the site, or by editing `data/listings.json`. Nothing searches the web on its own.
 2. **Suggestions from visitors** are emailed to you. Nothing goes on the site until you add it.
-3. **Every Monday, about 9 am,** subscribers get an email with what's new and what's closing.
+3. **The newsletter is on Substack:** [findhackathons.substack.com](https://findhackathons.substack.com/). Ask Claude for this week's text, or run `npm run weekly`, then paste it in and send.
+4. **Every Monday** the dollar exchange rates update by themselves.
 
 ## Setting it up
 
@@ -22,31 +23,26 @@ In the Vercel project for this repository:
 
 The list, filters, sorting and calendar work with no keys at all. Each step below switches on one more thing.
 
-### 2. Emails (Resend)
+### 2. Suggestions from visitors
 
-1. Make an account at [resend.com](https://resend.com) and add the domain `findhackathons.xyz`. Add the DNS records it shows you.
-2. Create an API key with **full access**. It needs to manage contacts as well as send.
-3. Save it as `RESEND_API_KEY` in **Vercel** (environment variables) and in **GitHub** (Settings > Secrets and variables > Actions > New repository secret).
+The "Add a hackathon" form stays hidden until both of these are saved in **Vercel** (environment variables) and the site is redeployed:
 
-Emails come from `hello@findhackathons.xyz`. To change that, set `MAIL_FROM` in both places (in GitHub it goes under **Variables**).
+1. `RESEND_API_KEY`: make a free account at [resend.com](https://resend.com) and create a key with **sending access**. No domain or DNS setup is needed.
+2. `OWNER_EMAIL`: the same address you used for the Resend account. Don't write it in this repository, because it is public.
 
-The free plan sends up to 100 confirmation emails a day. The weekly email and alerts use Resend's separate marketing allowance.
+To send to a different address, verify a domain in Resend and set `MAIL_FROM` to an address on it.
 
-### 3. Suggestions from visitors
-
-Save the address that should get them in Vercel as `OWNER_EMAIL`. It uses the same `RESEND_API_KEY`. Don't write the address in this repository, because it is public.
-
-### 4. View counters (GoatCounter)
+### 3. View counters (GoatCounter)
 
 1. Make a free account at [goatcounter.com](https://www.goatcounter.com) and pick a code, such as `findhackathons`.
 2. In its settings, turn on **Allow adding visitor counts on your website**.
 3. Save the code in Vercel as `NEXT_PUBLIC_GOATCOUNTER` and redeploy.
 
-Counts can lag by a few hours. The mailing list counter appears once 100 people have joined (`SHOW_LIST_FROM` in `lib/counts.ts`).
+Counts can lag by a few hours.
 
-### 5. Check it
+### 4. Check it
 
-Subscribe with your own address and send in a test suggestion. Both should reach your inbox within a minute or two.
+Send in a test suggestion. It should reach your inbox within a minute or two.
 
 ## Everyday jobs
 
@@ -56,7 +52,7 @@ Subscribe with your own address and send in a test suggestion. Both should reach
 | Block a whole website | Add it to `BLOCKED` in `lib/listings.ts`, and delete its listings |
 | Allow something you skipped | Delete its line in `data/skipped.json` |
 | Search the web once | Actions > Search for new listings > Run workflow. It opens a checklist under Issues: tick what you want and press Close issue. Checks ML Contests only, unless you add an `ANTHROPIC_API_KEY` secret |
-| Look at subscribers | Resend > Audience |
+| Look at subscribers | Your Substack dashboard |
 
 ## On your own computer
 
@@ -67,7 +63,7 @@ npm install
 npm run dev               # the site, at http://localhost:3000
 npm test                  # all checks; sends nothing
 npm run search -- --dry   # prints finds without opening a checklist
-npm run weekly -- --dry   # prints the Monday email without sending it
+npm run weekly            # prints the newsletter text for Substack
 ```
 
 ## Where things are
@@ -76,6 +72,6 @@ npm run weekly -- --dry   # prints the Monday email without sending it
 | --- | --- |
 | `data/` | The listings, the skipped ones, and exchange rates |
 | `app/` | The pages and forms |
-| `lib/` | Filters, prizes, calendar, email, the checklist and the search |
-| `scripts/` | The search, approval and Monday email |
+| `lib/` | Filters, prizes, calendar, suggestions, the checklist and the search |
+| `scripts/` | The search, approval, newsletter text and dollar rates |
 | `.github/workflows/` | When those run |
