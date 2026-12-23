@@ -25,7 +25,7 @@ export default function Directory({ listings, rates, today, counts }: { listings
   const [filtersOpen, setFiltersOpen] = useState(false); // only matters on phones
   const slow = useDeferredValue(picks);
   const rows = useMemo(() => sortListings(listings.filter((l) => matches(l, slow)), sort, rates), [listings, slow, sort, rates]);
-  const counted = useMemo(() => FILTERS.map((f) => ({ ...f, options: f.options.map(([v, label]) => ({ v, label, n: listings.filter((l) => matches(l, { ...slow, [f.key]: v })).length })) })), [listings, slow]);
+  const counted = useMemo(() => FILTERS.map((f) => ({ ...f, options: f.options.filter(([v]) => !v || listings.some((l) => matches(l, { ...NO_PICKS, [f.key]: v }))).map(([v, label]) => ({ v, label, n: listings.filter((l) => matches(l, { ...slow, [f.key]: v })).length })) })), [listings, slow]);
   const soon = useMemo(() => sortListings(listings.filter((l) => l.deadline), "date", rates).slice(0, 5), [listings, rates]);
   const dated = rows.filter((l) => l.deadline).length;
   const links = feedLinks(picks);
