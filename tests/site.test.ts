@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calendarFile, feedLinks, googleLink } from "../lib/calendar.ts";
 import { LISTINGS, RATES } from "../lib/data.ts";
-import { isBlocked, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isBig, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
+import { isBlocked, runBy, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isBig, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
 import { readDay, readFound, readPrize, readRates } from "../lib/sources.ts";
 import { readReview, reviewBody, split } from "../lib/review.ts";
 
@@ -56,6 +56,12 @@ test("bad items are refused", () => {
   assert.ok(!isBlocked("https://notscalerbee.com/x"));
   assert.equal(make({ deadline: "2027-02-31" }).deadline, null);
   assert.equal(make({ name: "<img src=x> Hack" }).name, "img src=x Hack");
+});
+test("list sites are never named, and new listings can't link to them", () => {
+  assert.equal(runBy(make({ host: "WeMakeDevs", url: "https://www.wemakedevs.org/hackathons/nightshift" })), "WeMakeDevs");
+  assert.equal(runBy(make({ host: "Novartis", url: "https://www.kaggle.com/competitions/x" })), "Kaggle");
+  assert.equal(cleanListing({ name: "On a list", url: "https://hacklist.io/hackathon/1" }, T), null);
+  assert.ok(LISTINGS.every((l) => !/hacklist|devsafar|dev grants|eventnews|techsnap|grantperks|startupfunds/i.test(runBy(l))));
 });
 test("repeats are spotted", () => {
   const known = { urls: new Set([urlKey("https://www.example.com/a/?ref=x")]), names: new Set(["otherhack"]) };

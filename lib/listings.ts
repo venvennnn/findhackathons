@@ -62,11 +62,12 @@ export const cashUsd = (l: Listing, r: Rates) => (l.prize?.cash ? inUsd(l.prize.
 const prizeGroup = (l: Listing, r: Rates) => (cashUsd(l, r) ? 0 : prizeText(l.prize, r) !== "Not listed" ? 1 : 2);
 
 /* Where it is listed */
-const SITES: [string, string][] = [["hack2skill.", "Hack2skill"], ["hackerearth.", "HackerEarth"], ["hacklist.", "HackList"], ["kaggle.", "Kaggle"], ["zindi.", "Zindi"], ["devpost.", "Devpost"], ["drivendata.", "DrivenData"], ["devfolio.", "Devfolio"], ["hackquest.", "HackQuest"], ["hackster.", "Hackster"], ["codabench.", "Codabench"], ["crunchdao.", "CrunchDAO"], ["synapse.", "Synapse"], ["hackindia.", "HackIndia"], ["devsafar.", "DevSafar"], ["eventnews.", "EventNews"], ["techsnap.", "TechSnap"], ["devgrantsdaily.", "Dev Grants Daily"], ["grantperks.", "GrantPerks"], ["startupfunds.", "StartupFunds"], ["lablab.", "lablab.ai"], ["dorahacks.", "DoraHacks"], ["aicrowd.", "AIcrowd"], ["lu.ma", "Luma"], ["luma.com", "Luma"], ["huggingface.", "Hugging Face"]];
-export function siteName(url: string) {
-  const h = new URL(url).hostname;
-  return SITES.find(([k]) => h.includes(k))?.[1] ?? "Official site";
-}
+const SITES: [string, string][] = [["hack2skill.", "Hack2skill"], ["hackerearth.", "HackerEarth"], ["kaggle.", "Kaggle"], ["zindi.", "Zindi"], ["devpost.", "Devpost"], ["drivendata.", "DrivenData"], ["devfolio.", "Devfolio"], ["hackquest.", "HackQuest"], ["hackster.", "Hackster"], ["codabench.", "Codabench"], ["crunchdao.", "CrunchDAO"], ["synapse.", "Synapse"], ["hackindia.", "HackIndia"], ["taikai.", "TAIKAI"], ["lablab.", "lablab.ai"], ["dorahacks.", "DoraHacks"], ["aicrowd.", "AIcrowd"], ["lu.ma", "Luma"], ["luma.com", "Luma"], ["huggingface.", "Hugging Face"]];
+/** The platform it runs on, such as Kaggle or Devpost; otherwise whoever is running it. List sites are never named. */
+const platform = (url: string) => SITES.find(([k]) => new URL(url).hostname.includes(k))?.[1];
+export const runBy = (l: Listing) => platform(l.url) ?? (l.host || "Host not listed");
+/** The host, when the first column doesn't already show it. */
+export const alsoHost = (l: Listing) => (l.host && l.host !== runBy(l) ? l.host : "");
 export const placeText = (l: Listing) => [l.place === "online" ? "Online" : l.place === "person" ? "In person" : l.place === "hybrid" ? "Online and in person" : "", l.city].filter(Boolean).join(", ");
 
 /* Filters: the same words work in the page and in the calendar address */
@@ -92,7 +93,7 @@ export function matches(l: Listing, p: Picks) {
     (!p.for || l.audience === p.for) &&
     (!p.stage || (l.type === "grant" && l.stages.includes(p.stage as "idea"))) &&
     (!p.topic || l.topics.includes(p.topic as Topic)) &&
-    (!q || [l.name, l.host, l.note, l.city, siteName(l.url), KIND_NAME[l.type], placeText(l), l.region === "india" ? "India" : "", ...l.topics.map(topicName)].join(" ").toLowerCase().includes(q))
+    (!q || [l.name, l.host, l.note, l.city, runBy(l), KIND_NAME[l.type], placeText(l), l.region === "india" ? "India" : "", ...l.topics.map(topicName)].join(" ").toLowerCase().includes(q))
   );
 }
 const byDate = (a: Listing, b: Listing) => (a.deadline ?? (a.when === "Any time" ? "9998" : "9999")).localeCompare(b.deadline ?? (b.when === "Any time" ? "9998" : "9999")) || a.name.localeCompare(b.name);
@@ -149,11 +150,15 @@ export function cleanUrl(v: unknown): string | null {
 }
 /** Sites we never list from. The daily search and the suggestion form both follow this. */
 export const BLOCKED = ["unstop.com", "scalerbee.com"];
-export const isBlocked = (url: string) => BLOCKED.some((b) => new URL(url).hostname === b || new URL(url).hostname.endsWith(`.${b}`));
+const onAny = (url: string, sites: string[]) => sites.some((b) => new URL(url).hostname === b || new URL(url).hostname.endsWith(`.${b}`));
+export const isBlocked = (url: string) => onAny(url, BLOCKED);
+/** Sites that only list other people's events. New listings must link to the organiser's own page instead. */
+export const LIST_SITES = ["hacklist.io", "devgrantsdaily.com", "devsafar.app", "eventnews.in", "techsnap.in", "grantperks.com", "startupfunds.in", "questd.ai", "schemeinfo.com", "slvdiscovery.com", "hackathonmaxxing.com", "mlcontests.com"];
+export const isListSite = (url: string) => onAny(url, LIST_SITES);
 export function cleanListing(raw: any, today: string): Listing | null {
   const name = line(raw?.name, 140);
   const url = cleanUrl(raw?.url);
-  if (name.length < 3 || !url || isBlocked(url)) return null;
+  if (name.length < 3 || !url || isBlocked(url) || isListSite(url)) return null;
   const deadline = isDay(raw.deadline) ? raw.deadline : null;
   if (deadline && (deadline < today || daysBetween(today, deadline) > 730)) return null;
   const type = oneOf<Kind>(raw.type, ["hackathon", "ml", "grant"], "hackathon");

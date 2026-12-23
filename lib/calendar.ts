@@ -1,9 +1,9 @@
-import { type Listing, type Picks, type Rates, KIND_NAME, addDays, picksText, picksToQuery, prizeText, siteName } from "./listings.ts";
+import { type Listing, type Picks, type Rates, KIND_NAME, addDays, picksText, picksToQuery, prizeText, runBy } from "./listings.ts";
 import { SITE_HOST, SITE_NAME } from "./site.ts";
 
 const compact = (d: string) => d.replaceAll("-", "");
 const details = (l: Listing, r: Rates) =>
-  [`${KIND_NAME[l.type]} on ${siteName(l.url)}`, `Prize: ${prizeText(l.prize, r)}`, l.note, l.results && `Results: ${l.results}`, "", l.url].filter((x) => x !== undefined && x !== null).join("\n");
+  [`${KIND_NAME[l.type]}, ${runBy(l)}`, `Prize: ${prizeText(l.prize, r)}`, l.note, l.results && `Results: ${l.results}`, "", l.url].filter((x) => x !== undefined && x !== null).join("\n");
 
 /** Opens Google Calendar with one deadline filled in. */
 export function googleLink(l: Listing, r: Rates) {
