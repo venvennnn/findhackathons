@@ -1,0 +1,29 @@
+name: Monday email
+on:
+  schedule:
+    - cron: "23 3 * * 1" # Monday, 8:53 am in India
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: data }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: node scripts/weekly.ts
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "$MESSAGE"
+          git pull --rebase
+          git push
+        env: { MESSAGE: "Monday email sent" }

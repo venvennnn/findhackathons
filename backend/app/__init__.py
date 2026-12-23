@@ -1,1 +1,0 @@
-"""FindHackathons backend application package."""

@@ -1,0 +1,15 @@
+{
+  "rates": {
+    "date": "2026-12-21",
+    "perUsd": {
+      "EUR": 0.93397,
+      "INR": 92.3751,
+      "CAD": 1.44121,
+      "GBP": 0.78213,
+      "AED": 3.6725
+    }
+  },
+  "lastSearch": null,
+  "lastWeekly": null,
+  "lastAlert": null
+}

@@ -1,0 +1,26 @@
+import type { Metadata, Viewport } from "next";
+import Script from "next/script";
+import type { ReactNode } from "react";
+import { SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site.ts";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: `${SITE_NAME}: ${TAGLINE.toLowerCase()}`, template: `%s | ${SITE_NAME}` },
+  description: "Open hackathons, ML contests and startup grants, with deadlines, prizes in US dollars, and filters for India, topic and working professionals.",
+  alternates: { canonical: "/" },
+  openGraph: { siteName: SITE_NAME, type: "website", url: SITE_URL },
+};
+export const viewport: Viewport = { themeColor: "#990000" };
+
+export default function Layout({ children }: { children: ReactNode }) {
+  const code = process.env.NEXT_PUBLIC_GOATCOUNTER;
+  return (
+    <html lang="en">
+      <body>
+        {children}
+        {code && <Script src="https://gc.zgo.at/count.js" data-goatcounter={`https://${code}.goatcounter.com/count`} strategy="afterInteractive" />}
+      </body>
+    </html>
+  );
+}
