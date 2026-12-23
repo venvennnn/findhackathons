@@ -63,6 +63,7 @@ test("list sites are never named, and new listings can't link to them", () => {
   assert.equal(cleanListing({ name: "On a list", url: "https://hacklist.io/hackathon/1" }, T), null);
   assert.ok(LISTINGS.every((l) => !/hacklist|devsafar|dev grants|eventnews|techsnap|grantperks|startupfunds/i.test(runBy(l))));
 });
+test("nothing on the list is only for students", () => assert.ok(LISTINGS.every((l) => l.audience !== "students")));
 test("repeats are spotted", () => {
   const known = { urls: new Set([urlKey("https://www.example.com/a/?ref=x")]), names: new Set(["otherhack"]) };
   assert.equal(newOnly([make({}), make({ url: "https://b.com", name: "Other hack!" }), make({ url: "https://c.com", name: "New" }), make({ url: "https://c.com/", name: "New 2" })], known).length, 1);

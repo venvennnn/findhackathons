@@ -28,7 +28,7 @@ const rough = done.flatMap((d, i) => {
 });
 if (done.every((d) => d.status === "rejected")) throw new Error("No source worked today");
 
-const clean = newOnly(rough.map((x) => cleanListing(x, today)).filter((x) => x !== null), known);
+const clean = newOnly(rough.map((x) => cleanListing(x, today)).filter((x) => x !== null).filter((x) => x.audience !== "students"), known);
 const alive = await Promise.all(clean.map((l) => pageExists(l.url)));
 const finds = sortListings(clean.filter((_, i) => alive[i]), "date", state.rates);
 console.log(`${finds.length} new`);

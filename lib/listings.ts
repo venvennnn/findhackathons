@@ -75,7 +75,7 @@ export const FILTERS = [
   { key: "type", label: "What", options: [["", "Everything"], ["hackathon", "Hackathons"], ["ml", "ML modelling"], ["grant", "Grants"]] },
   { key: "region", label: "Who can enter", options: [["", "Any country"], ["india", "India focused"], ["world", "Open worldwide"]] },
   { key: "place", label: "Where", options: [["", "Anywhere"], ["online", "Online"], ["person", "In person"]] },
-  { key: "for", label: "For", options: [["", "Anyone"], ["pro", "Working professionals"], ["students", "Students only"]] },
+  { key: "for", label: "For", options: [["", "Anyone"], ["pro", "Working professionals"]] },
   { key: "stage", label: "Startup stage (grants)", options: [["", "Any stage"], ["idea", "Just an idea"], ["prototype", "Prototype ready"]] },
   { key: "topic", label: "Topic", options: [["", "All topics"], ...TOPICS.map((t) => [t, topicName(t)])] },
 ] as { key: FilterKey; label: string; options: [string, string][] }[];
