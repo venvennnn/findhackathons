@@ -1,0 +1,33 @@
+name: Daily search
+on:
+  schedule:
+    - cron: "41 2 * * *" # 8:11 am in India; GitHub often starts these some minutes late
+  workflow_dispatch:
+permissions: { contents: write, issues: write }
+concurrency: { group: data }
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - name: Make sure the label exists
+        run: gh label create to-review --color FFCC33 --description "Waiting for a yes or no" --force
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - run: node scripts/search.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SEARCH_MODEL: ${{ vars.SEARCH_MODEL }}
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && exit 0
+          git commit -m "$MESSAGE"
+          git pull --rebase
+          git push
+        env: { MESSAGE: "Daily search: update rates" }

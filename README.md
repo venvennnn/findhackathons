@@ -1,120 +1,94 @@
-# FindHackathons
+# Find Hackathons
 
-AI-enriched discovery layer and alert system for developer hackathons and data science competitions.
+The website at [findhackathons.xyz](https://findhackathons.xyz): hackathons, ML contests and startup grants in one list.
 
-**Goal:** A beginner goes from landing page to a shortlist of 3–5 finishable hackathons in under 90 seconds.
+There is no database. The whole list is one file, `data/listings.json`, and the site rebuilds whenever it changes.
 
-## Architecture
+## How it runs
 
-```
-Next.js (Vercel)  →  FastAPI (Railway)  →  Supabase Postgres
-                                              ↑
-                                   Modal.com ingestion worker
-                                   (Playwright + Instructor + OpenAI)
-```
+1. **Every morning, about 8:15 am India time,** GitHub searches the web for new listings.
+2. If it finds any, it opens a checklist under **Issues**, and GitHub emails you.
+3. You **tick the ones you want and press Close issue**. They are on the site a few minutes later. The rest are remembered and won't be suggested again.
+4. Suggestions from visitors arrive the same way.
+5. **Every Monday, about 9 am,** subscribers get an email with what's new and what's closing.
+6. For a big one (Rs 10 lakh or more in cash, or a very well-known host) the checklist has a second box, **Also email everyone who asked for big alerts**. At most one alert goes out in 7 days.
 
-| Layer | Stack | Host |
-| --- | --- | --- |
-| Frontend | Next.js App Router, Tailwind | Vercel |
-| Backend | FastAPI, SQLModel | Railway |
-| Worker | Playwright, Instructor, OpenAI | Modal.com |
-| Database | PostgreSQL (SQLite locally) | Supabase |
+Only the repository's owner can approve: closing a checklist from another account does nothing.
 
-## Monorepo layout
+## Setting it up
 
-```
-backend/     FastAPI API, SQLModel models, matching engine, Alembic
-frontend/    Next.js UI (landing, onboarding, ranked feed, alerts)
-worker/      Modal cron scrapers + LLM enrichment pipeline
-```
+### 1. Put the site online (Vercel)
 
-## Quick start (local)
+In the Vercel project for this repository:
 
-### 1. Backend
+- **Settings > Build and Deployment > Root Directory:** clear it. The old site lived in `frontend`; this one is at the top level.
+- **Settings > Environment Variables:** delete `BACKEND_URL`. Add the ones below as you get them, then redeploy.
+- **Settings > Domains:** add `findhackathons.xyz`.
+
+The list, filters, sorting and calendar work with no keys at all. Each step below switches on one more thing.
+
+### 2. Emails (Resend)
+
+1. Make an account at [resend.com](https://resend.com) and add the domain `findhackathons.xyz`. Add the DNS records it shows you.
+2. Create an API key with **full access**. It needs to manage contacts as well as send.
+3. Save it as `RESEND_API_KEY` in **Vercel** (environment variables) and in **GitHub** (Settings > Secrets and variables > Actions > New repository secret).
+
+Emails come from `hello@findhackathons.xyz`. To change that, set `MAIL_FROM` in both places (in GitHub it goes under **Variables**).
+
+The free plan sends up to 100 confirmation emails a day. The weekly email and alerts use Resend's separate marketing allowance.
+
+### 3. The web search (Claude)
+
+1. Create an API key at [platform.claude.com](https://platform.claude.com) and set a monthly spending limit.
+2. Save it in GitHub as the secret `ANTHROPIC_API_KEY`.
+
+It runs up to 15 web searches a day. Without the key, only the [ML Contests](https://mlcontests.com) list is checked. To use another model, set the variable `SEARCH_MODEL`.
+
+### 4. Suggestions from visitors (GitHub token)
+
+1. In GitHub: **Settings (your account) > Developer settings > Fine-grained tokens > Generate new token**.
+2. Give it access to **only this repository**, with **Issues: Read and write** and nothing else.
+3. Save it in Vercel as `GITHUB_TOKEN`. Tokens expire, so note the date.
+
+### 5. View counters (GoatCounter)
+
+1. Make a free account at [goatcounter.com](https://www.goatcounter.com) and pick a code, such as `findhackathons`.
+2. In its settings, turn on **Allow adding visitor counts on your website**.
+3. Save the code in Vercel as `NEXT_PUBLIC_GOATCOUNTER` and redeploy.
+
+Counts can lag by a few hours. The mailing list counter appears once 100 people have joined (`SHOW_LIST_FROM` in `lib/counts.ts`).
+
+### 6. Check it
+
+In GitHub, open **Actions > Daily search > Run workflow**. A checklist should appear under Issues within a few minutes.
+
+## Everyday jobs
+
+| Job | How |
+| --- | --- |
+| Fix or remove a listing | Edit its line in `data/listings.json` on GitHub |
+| Allow something you skipped | Delete its line in `data/skipped.json` |
+| Pause the daily search | Actions > Daily search > ... > Disable workflow |
+| Look at subscribers | Resend > Audience |
+
+## On your own computer
+
+Needs Node 22.18 or newer.
 
 ```bash
-cd backend
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn app.main:app --reload --port 8000
-```
-
-API docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-
-On boot the API seeds demo listings (mostly Kaggle / other) if the DB is empty.
-
-### 2. Frontend
-
-```bash
-cd frontend
 npm install
-cp .env.example .env.local
-npm run dev
+npm run dev               # the site, at http://localhost:3000
+npm test                  # all checks; sends nothing
+npm run search -- --dry   # prints finds without opening a checklist
+npm run weekly -- --dry   # prints the Monday email without sending it
 ```
 
-App: [http://localhost:3000](http://localhost:3000)
+## Where things are
 
-### 3. Ingestion worker (optional)
-
-```bash
-cd worker
-pip install -r requirements.txt
-# Set OPENAI_API_KEY + BACKEND_API_URL + INGEST_TOKEN
-modal deploy modal_app.py   # every 6 hours
-modal run modal_app.py      # one-shot
-```
-
-## Core API
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Health + listing count |
-| `GET` | `/api/listings` | Deterministic filtered inventory |
-| `POST` | `/api/listings/{id}/interest` | Email + competition → Discord teammate channel |
-| `POST` | `/api/listings/submit` | Manual add / correct a competition |
-| `POST` | `/api/profiles` | Create preference profile |
-| `POST` | `/api/match` | Hybrid SQL filter + LLM/heuristic rank (top 5) |
-| `POST` | `/api/alerts/subscribe` | Email alert capture (+ optional looking-for-team) |
-| `POST` | `/api/internal/ingest` | Worker upsert (token-gated) |
-| `GET` | `/api/internal/demand` | Teammate demand dashboard (token-gated) |
-
-### Teammates (simple)
-
-Collect email + which competition, then send people to the shared Discord channel
-to introduce themselves. No in-app chat or contact relay.
-
-### Manual submissions
-
-Anyone can add or correct a listing via **Missing a competition?** on the site
-(`POST /api/listings/submit`, `source=manual`). Same URL updates an existing row.
-
-## Matching flow
-
-1. **Deterministic filters (SQL):** drop expired deadlines, ineligible countries, travel mismatches, over-skill listings.
-2. **Probabilistic rank:** shortlist ≤40 candidates; OpenAI ranks top 5 with a one-sentence fit reason when `OPENAI_API_KEY` is set; otherwise a heuristic ranker is used.
-3. **Empty / sparse state:** if &lt;3 exact matches, broaden domains, label expanded results, and prompt for weekly alerts.
-
-## Deploy (production)
-
-Step-by-step hosting guide: **[DEPLOY.md](./DEPLOY.md)**
-
-Quick path:
-
-1. **Supabase** — create Postgres; copy `DATABASE_URL`.
-2. **Railway** — deploy API via root `Dockerfile` (or set Root Directory to `backend`); set `DATABASE_URL`, `CORS_ORIGINS`, `INGEST_TOKEN`.
-3. **Vercel** — deploy `frontend/`; set `BACKEND_URL` to the Railway URL (not the Vercel URL).
-4. **Modal** (optional) — `modal deploy worker/modal_app.py` for live scraping every 6 hours.
-5. Attach custom DNS for `findhackathons.com` in Vercel.
-
-## Tests
-
-```bash
-cd backend && source .venv/bin/activate && pytest -q
-```
-
-## V1 scope
-
-**In:** Tier-1 ingestion sources, AI enrichment schema, onboarding + ranked feed, email alert capture.
-
-**Out:** Native hosting/submissions, team matchmaking, monetization, native mobile apps.
+| Folder | What's in it |
+| --- | --- |
+| `data/` | The listings, the skipped ones, and exchange rates |
+| `app/` | The pages and forms |
+| `lib/` | Filters, prizes, calendar, email, the checklist and the search |
+| `scripts/` | The daily search, approval and Monday email |
+| `.github/workflows/` | When those run |
