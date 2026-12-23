@@ -159,7 +159,7 @@ const Trap = () => <div className="trap" aria-hidden="true"><label>Leave this em
 const Coffee = () => (
   <section className="panel" id="coffee">
     <h2><Cup />Buy me a coffee</h2>
-    <p>I keep this list by hand and it&rsquo;s free to use. If it helped you, a coffee helps me keep it going.</p>
+    <p>If the list helped you, a coffee helps me keep it going.</p>
     <p><a className="btn" href={COFFEE} target="_blank" rel="noopener">Buy me a coffee</a></p>
   </section>
 );
