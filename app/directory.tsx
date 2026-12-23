@@ -2,7 +2,7 @@
 import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
 import { type Count } from "@/lib/counts.ts";
 import { calendarName, feedLinks, googleLink } from "@/lib/calendar.ts";
-import { FILTERS, KIND_NAME, NO_PICKS, type FilterKey, type Listing, type Picks, type Rates, type Sort, dateText, leftText, matches, picksText, placeText, prizeText, showDay, siteName, sortListings, topicName } from "@/lib/listings.ts";
+import { FILTERS, KIND_NAME, NO_PICKS, alsoHost, runBy, type FilterKey, type Listing, type Picks, type Rates, type Sort, dateText, leftText, matches, picksText, placeText, prizeText, showDay, sortListings, topicName } from "@/lib/listings.ts";
 import { SITE_NAME, TAGLINE } from "@/lib/site.ts";
 import { Calendar, Clock, Info, Lines, Mail, Plus } from "./icons.tsx";
 
@@ -116,7 +116,7 @@ export default function Directory({ listings, rates, today, counts }: { listings
           {open === "suggest" && <Suggest />}
         </div>
 
-        <div className="cols head" aria-hidden="true"><div className="c1">Deadline</div><div className="c2">Name</div><div className="c3">Listed on, type, topic</div><div className="c4">Prize (US dollars)</div></div>
+        <div className="cols head" aria-hidden="true"><div className="c1">Deadline</div><div className="c2">Name</div><div className="c3">Host, type, topic</div><div className="c4">Prize (US dollars)</div></div>
         {!rows.length && <p className="none">Nothing matches. Choose &ldquo;Clear all&rdquo; to see the whole list again.</p>}
         {rows.slice(0, shown).map((l) => <Row key={l.id} l={l} rates={rates} today={today} />)}
         {rows.length > shown && <p className="more"><button type="button" className="btn" onClick={() => setShown(shown + STEP)}>Show {Math.min(STEP, rows.length - shown)} more of {rows.length - shown}</button></p>}
@@ -143,9 +143,9 @@ function Row({ l, rates, today }: { l: Listing; rates: Rates; today: string }) {
         {l.region === "india" && <span className="india">India</span>}
         {add && <a className="cal" href={add} target="_blank" rel="noopener" aria-label={`Add ${l.name} to Google Calendar`} title="Add to Google Calendar"><Calendar /></a>}
         {l.note && <div>{l.note}</div>}
-        <div className="where">{[l.host, placeText(l), l.dates, l.results && `Results: ${l.results}`].filter(Boolean).join(" - ")}</div>
+        <div className="where">{[alsoHost(l), placeText(l), l.dates, l.results && `Results: ${l.results}`].filter(Boolean).join(" - ")}</div>
       </div>
-      <div className="c3">{siteName(l.url)}, <span className={l.type}>{KIND_NAME[l.type]}</span><div className="small">{l.topics.map(topicName).join(", ") || "Topic not listed"}</div></div>
+      <div className="c3">{runBy(l)}, <span className={l.type}>{KIND_NAME[l.type]}</span><div className="small">{l.topics.map(topicName).join(", ") || "Topic not listed"}</div></div>
       <div className="c4">{prize === "Not listed" ? <span className="small">Not listed</span> : <b>{prize}</b>}</div>
     </article>
   );
