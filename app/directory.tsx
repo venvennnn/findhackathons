@@ -4,7 +4,7 @@ import { type Count } from "@/lib/counts.ts";
 import { calendarName, feedLinks, googleLink } from "@/lib/calendar.ts";
 import { FILTERS, KIND_NAME, NO_PICKS, alsoHost, runBy, type FilterKey, type Listing, type Picks, type Rates, type Sort, dateText, leftText, matches, picksText, placeText, prizeText, showDay, sortListings, topicName } from "@/lib/listings.ts";
 import { COFFEE, NEWSLETTER, SITE_NAME, TAGLINE } from "@/lib/site.ts";
-import { Calendar, Clock, Info, Lines, Mail, Plus } from "./icons.tsx";
+import { Calendar, Clock, Cup, Info, Lines, Mail, Plus } from "./icons.tsx";
 
 const STEP = 60;
 const SORTS: [Sort, string][] = [["date", "Deadline"], ["high", "Highest prize"], ["low", "Lowest prize"]];
@@ -26,7 +26,7 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
   const slow = useDeferredValue(picks);
   const rows = useMemo(() => sortListings(listings.filter((l) => matches(l, slow)), sort, rates), [listings, slow, sort, rates]);
   const counted = useMemo(() => FILTERS.map((f) => ({ ...f, options: f.options.filter(([v]) => !v || listings.some((l) => matches(l, { ...NO_PICKS, [f.key]: v }))).map(([v, label]) => ({ v, label, n: listings.filter((l) => matches(l, { ...slow, [f.key]: v })).length })) })), [listings, slow]);
-  const soon = useMemo(() => sortListings(listings.filter((l) => l.deadline), "date", rates).slice(0, 5), [listings, rates]);
+  const soon = useMemo(() => sortListings(listings.filter((l) => l.deadline), "date", rates).slice(0, 9), [listings, rates]);
   const dated = rows.filter((l) => l.deadline).length;
   const links = feedLinks(picks);
   const said = picksText(picks);
@@ -88,7 +88,10 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
             <h2>Closing soon</h2>
             <ul>{soon.map((l) => <li key={l.id}><a href={l.url} target="_blank" rel="noopener">{l.name}</a> <b>{leftText(l, today)}</b></li>)}</ul>
           </section>
-          <Newsletter />
+          <div className="stack">
+            <Newsletter />
+            <Coffee />
+          </div>
         </div>
 
         <div className="bar" id="list">
@@ -123,7 +126,6 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
       </main>
 
       <footer className="foot" id="about">
-        <p>This site is free to use. If it helped you, you can <a href={COFFEE} target="_blank" rel="noopener">buy me a coffee</a>. Thank you!</p>
         <p>{SITE_NAME} collects open hackathons, machine learning contests and startup grants from around the web. Every new listing is checked by a person before it goes up.</p>
         <p>Dates and rules can change. Check the official page before you apply.</p>
         <p>Prizes in other currencies are changed to US dollars at rates from {showDay(rates.date)}, so &ldquo;about&rdquo; means rounded.</p>
@@ -153,6 +155,14 @@ function Row({ l, rates, today }: { l: Listing; rates: Rates; today: string }) {
 }
 
 const Trap = () => <div className="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>;
+
+const Coffee = () => (
+  <section className="panel" id="coffee">
+    <h2><Cup />Buy me a coffee</h2>
+    <p>I keep this list by hand and it&rsquo;s free to use. If it helped you, a coffee helps me keep it going.</p>
+    <p><a className="btn" href={COFFEE} target="_blank" rel="noopener">Buy me a coffee</a></p>
+  </section>
+);
 
 const Newsletter = () => (
   <section className="panel" id="email">
