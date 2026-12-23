@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
 import { type Count } from "@/lib/counts.ts";
 import { calendarName, feedLinks, googleLink } from "@/lib/calendar.ts";
 import { FILTERS, KIND_NAME, NO_PICKS, alsoHost, runBy, type FilterKey, type Listing, type Picks, type Rates, type Sort, dateText, leftText, matches, picksText, placeText, prizeText, showDay, sortListings, topicName } from "@/lib/listings.ts";
-import { NEWSLETTER, SITE_NAME, TAGLINE } from "@/lib/site.ts";
+import { COFFEE, NEWSLETTER, SITE_NAME, TAGLINE } from "@/lib/site.ts";
 import { Calendar, Clock, Info, Lines, Mail, Plus } from "./icons.tsx";
 
 const STEP = 60;
@@ -123,6 +123,7 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
       </main>
 
       <footer className="foot" id="about">
+        <p>This site is free to use. If it helped you, you can <a href={COFFEE} target="_blank" rel="noopener">buy me a coffee</a>. Thank you!</p>
         <p>{SITE_NAME} collects open hackathons, machine learning contests and startup grants from around the web. Every new listing is checked by a person before it goes up.</p>
         <p>Dates and rules can change. Check the official page before you apply.</p>
         <p>Prizes in other currencies are changed to US dollars at rates from {showDay(rates.date)}, so &ldquo;about&rdquo; means rounded.</p>
