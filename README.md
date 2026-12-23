@@ -6,12 +6,11 @@ There is no database. The whole list is one file, `data/listings.json`, and the 
 
 ## How it runs
 
-1. **Every morning, about 8:15 am India time,** GitHub searches the web for new listings.
-2. If it finds any, it opens a checklist under **Issues**, and GitHub emails you.
-3. You **tick the ones you want and press Close issue**. They are on the site a few minutes later. The rest are remembered and won't be suggested again.
-4. Suggestions from visitors arrive the same way.
-5. **Every Monday, about 9 am,** subscribers get an email with what's new and what's closing.
-6. For a big one (Rs 10 lakh or more in cash, or a very well-known host) the checklist has a second box, **Also email everyone who asked for big alerts**. At most one alert goes out in 7 days.
+1. **You add and remove listings yourself,** by ticking rows in the Google Sheet and asking Claude to refresh the site, or by editing `data/listings.json`. Nothing searches the web on its own.
+2. **Suggestions from visitors** arrive as a checklist under **Issues**, and GitHub emails you.
+3. You **tick the ones you want and press Close issue**. They are on the site a few minutes later.
+4. **Every Monday, about 9 am,** subscribers get an email with what's new and what's closing.
+5. For a big one (Rs 10 lakh or more in cash, or a very well-known host) the checklist has a second box, **Also email everyone who asked for big alerts**. At most one alert goes out in 7 days.
 
 Only the repository's owner can approve: closing a checklist from another account does nothing.
 
@@ -37,20 +36,13 @@ Emails come from `hello@findhackathons.xyz`. To change that, set `MAIL_FROM` in 
 
 The free plan sends up to 100 confirmation emails a day. The weekly email and alerts use Resend's separate marketing allowance.
 
-### 3. The web search (Claude)
-
-1. Create an API key at [platform.claude.com](https://platform.claude.com) and set a monthly spending limit.
-2. Save it in GitHub as the secret `ANTHROPIC_API_KEY`.
-
-It runs up to 15 web searches a day. Without the key, only the [ML Contests](https://mlcontests.com) list is checked. To use another model, set the variable `SEARCH_MODEL`.
-
-### 4. Suggestions from visitors (GitHub token)
+### 3. Suggestions from visitors (GitHub token)
 
 1. In GitHub: **Settings (your account) > Developer settings > Fine-grained tokens > Generate new token**.
 2. Give it access to **only this repository**, with **Issues: Read and write** and nothing else.
 3. Save it in Vercel as `GITHUB_TOKEN`. Tokens expire, so note the date.
 
-### 5. View counters (GoatCounter)
+### 4. View counters (GoatCounter)
 
 1. Make a free account at [goatcounter.com](https://www.goatcounter.com) and pick a code, such as `findhackathons`.
 2. In its settings, turn on **Allow adding visitor counts on your website**.
@@ -58,9 +50,9 @@ It runs up to 15 web searches a day. Without the key, only the [ML Contests](htt
 
 Counts can lag by a few hours. The mailing list counter appears once 100 people have joined (`SHOW_LIST_FROM` in `lib/counts.ts`).
 
-### 6. Check it
+### 5. Check it
 
-In GitHub, open **Actions > Daily search > Run workflow**. A checklist should appear under Issues within a few minutes.
+Subscribe with your own address and send in a test suggestion. An email and an issue should appear within a minute or two.
 
 ## Everyday jobs
 
@@ -69,7 +61,7 @@ In GitHub, open **Actions > Daily search > Run workflow**. A checklist should ap
 | Fix or remove a listing | Edit its line in `data/listings.json` on GitHub |
 | Block a whole website | Add it to `BLOCKED` in `lib/listings.ts`, and delete its listings |
 | Allow something you skipped | Delete its line in `data/skipped.json` |
-| Pause the daily search | Actions > Daily search > ... > Disable workflow |
+| Search the web once | Actions > Search for new listings > Run workflow. Checks ML Contests only, unless you add an `ANTHROPIC_API_KEY` secret |
 | Look at subscribers | Resend > Audience |
 
 ## On your own computer
@@ -91,5 +83,5 @@ npm run weekly -- --dry   # prints the Monday email without sending it
 | `data/` | The listings, the skipped ones, and exchange rates |
 | `app/` | The pages and forms |
 | `lib/` | Filters, prizes, calendar, email, the checklist and the search |
-| `scripts/` | The daily search, approval and Monday email |
+| `scripts/` | The search, approval and Monday email |
 | `.github/workflows/` | When those run |

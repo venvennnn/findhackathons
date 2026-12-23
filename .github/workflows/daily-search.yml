@@ -1,8 +1,6 @@
-name: Daily search
+name: Search for new listings
 on:
-  schedule:
-    - cron: "41 2 * * *" # 8:11 am in India; GitHub often starts these some minutes late
-  workflow_dispatch:
+  workflow_dispatch: # only when you press Run workflow; nothing runs by itself
 permissions: { contents: write, issues: write }
 concurrency: { group: data }
 jobs:
@@ -30,4 +28,4 @@ jobs:
           git commit -m "$MESSAGE"
           git pull --rebase
           git push
-        env: { MESSAGE: "Daily search: update rates" }
+        env: { MESSAGE: "Search: update rates" }
