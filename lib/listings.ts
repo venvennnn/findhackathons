@@ -62,7 +62,7 @@ export const cashUsd = (l: Listing, r: Rates) => (l.prize?.cash ? inUsd(l.prize.
 const prizeGroup = (l: Listing, r: Rates) => (cashUsd(l, r) ? 0 : prizeText(l.prize, r) !== "Not listed" ? 1 : 2);
 
 /* Where it is listed */
-const SITES: [string, string][] = [["hack2skill.", "Hack2skill"], ["hackerearth.", "HackerEarth"], ["hacklist.", "HackList"], ["kaggle.", "Kaggle"], ["zindi.", "Zindi"], ["devpost.", "Devpost"], ["drivendata.", "DrivenData"], ["devfolio.", "Devfolio"], ["hackquest.", "HackQuest"], ["hackster.", "Hackster"], ["codabench.", "Codabench"], ["crunchdao.", "CrunchDAO"], ["synapse.", "Synapse"], ["hackindia.", "HackIndia"], ["devsafar.", "DevSafar"], ["eventnews.", "EventNews"], ["techsnap.", "TechSnap"], ["scalerbee.", "ScalerBee"], ["devgrantsdaily.", "Dev Grants Daily"], ["grantperks.", "GrantPerks"], ["startupfunds.", "StartupFunds"], ["lablab.", "lablab.ai"], ["dorahacks.", "DoraHacks"], ["aicrowd.", "AIcrowd"], ["lu.ma", "Luma"], ["luma.com", "Luma"], ["huggingface.", "Hugging Face"]];
+const SITES: [string, string][] = [["hack2skill.", "Hack2skill"], ["hackerearth.", "HackerEarth"], ["hacklist.", "HackList"], ["kaggle.", "Kaggle"], ["zindi.", "Zindi"], ["devpost.", "Devpost"], ["drivendata.", "DrivenData"], ["devfolio.", "Devfolio"], ["hackquest.", "HackQuest"], ["hackster.", "Hackster"], ["codabench.", "Codabench"], ["crunchdao.", "CrunchDAO"], ["synapse.", "Synapse"], ["hackindia.", "HackIndia"], ["devsafar.", "DevSafar"], ["eventnews.", "EventNews"], ["techsnap.", "TechSnap"], ["devgrantsdaily.", "Dev Grants Daily"], ["grantperks.", "GrantPerks"], ["startupfunds.", "StartupFunds"], ["lablab.", "lablab.ai"], ["dorahacks.", "DoraHacks"], ["aicrowd.", "AIcrowd"], ["lu.ma", "Luma"], ["luma.com", "Luma"], ["huggingface.", "Hugging Face"]];
 export function siteName(url: string) {
   const h = new URL(url).hostname;
   return SITES.find(([k]) => h.includes(k))?.[1] ?? "Official site";
@@ -147,11 +147,13 @@ export function cleanUrl(v: unknown): string | null {
     return null;
   }
 }
-export const isUnstop = (url: string) => /(^|\.)unstop\.com$/.test(new URL(url).hostname);
+/** Sites we never list from. The daily search and the suggestion form both follow this. */
+export const BLOCKED = ["unstop.com", "scalerbee.com"];
+export const isBlocked = (url: string) => BLOCKED.some((b) => new URL(url).hostname === b || new URL(url).hostname.endsWith(`.${b}`));
 export function cleanListing(raw: any, today: string): Listing | null {
   const name = line(raw?.name, 140);
   const url = cleanUrl(raw?.url);
-  if (name.length < 3 || !url || isUnstop(url)) return null;
+  if (name.length < 3 || !url || isBlocked(url)) return null;
   const deadline = isDay(raw.deadline) ? raw.deadline : null;
   if (deadline && (deadline < today || daysBetween(today, deadline) > 730)) return null;
   const type = oneOf<Kind>(raw.type, ["hackathon", "ml", "grant"], "hackathon");

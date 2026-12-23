@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { calendarFile, feedLinks, googleLink } from "../lib/calendar.ts";
 import { LISTINGS, RATES } from "../lib/data.ts";
-import { FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isBig, isDay, isUnstop, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
+import { isBlocked, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isBig, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
 import { readDay, readFound, readPrize, readRates } from "../lib/sources.ts";
 import { readReview, reviewBody, split } from "../lib/review.ts";
 
@@ -13,7 +13,7 @@ test("every listing in the file is well formed", () => {
   const ids = new Set<string>();
   for (const l of LISTINGS) {
     assert.ok(l.name && /^https?:\/\//.test(l.url), l.name);
-    assert.ok(!isUnstop(l.url), `${l.name} is on Unstop`);
+    assert.ok(!isBlocked(l.url), `${l.name} is on a blocked site`);
     assert.ok(l.deadline === null || isDay(l.deadline), l.name);
     assert.ok(l.deadline || l.when, `${l.name} has no date text`);
     assert.ok(["hackathon", "ml", "grant"].includes(l.type) && ["india", "world", "other"].includes(l.region) && ["online", "person", "hybrid", ""].includes(l.place), l.name);
@@ -52,6 +52,8 @@ test("bad items are refused", () => {
   assert.equal(cleanListing({ name: "Old", url: "https://a.com", deadline: "2026-12-01" }, T), null);
   assert.equal(cleanListing({ name: "Bad link", url: "javascript:alert(1)" }, T), null);
   assert.equal(cleanListing({ name: "Unstop one", url: "https://unstop.com/x" }, T), null);
+  assert.equal(cleanListing({ name: "ScalerBee one", url: "https://www.scalerbee.com/x" }, T), null);
+  assert.ok(!isBlocked("https://notscalerbee.com/x"));
   assert.equal(make({ deadline: "2027-02-31" }).deadline, null);
   assert.equal(make({ name: "<img src=x> Hack" }).name, "img src=x Hack");
 });

@@ -67,6 +67,7 @@ In GitHub, open **Actions > Daily search > Run workflow**. A checklist should ap
 | Job | How |
 | --- | --- |
 | Fix or remove a listing | Edit its line in `data/listings.json` on GitHub |
+| Block a whole website | Add it to `BLOCKED` in `lib/listings.ts`, and delete its listings |
 | Allow something you skipped | Delete its line in `data/skipped.json` |
 | Pause the daily search | Actions > Daily search > ... > Disable workflow |
 | Look at subscribers | Resend > Audience |
