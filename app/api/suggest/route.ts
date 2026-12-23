@@ -1,7 +1,6 @@
-import { LISTINGS, RATES } from "@/lib/data.ts";
+import { LISTINGS } from "@/lib/data.ts";
 import { cleanListing, isDay, isBlocked, isListSite, cleanUrl, nameKey, newOnly, todayInIndia, urlKey } from "@/lib/listings.ts";
-import { github } from "@/lib/github.ts";
-import { LABEL, reviewBody } from "@/lib/review.ts";
+import { ownerReady, sendSuggestion } from "@/lib/mail.ts";
 import { readJson, reply, tooMany } from "@/lib/limit.ts";
 
 export async function POST(req: Request) {
@@ -17,10 +16,10 @@ export async function POST(req: Request) {
   const listing = cleanListing({ name: b.name, url, deadline: b.deadline, type: b.type, note: b.note }, today);
   if (!listing) return reply("Check the details and try again.", 400);
   if (!newOnly([listing], { urls: new Set(LISTINGS.map((l) => urlKey(l.url))), names: new Set(LISTINGS.map((l) => nameKey(l.name))) }).length) return reply("Good news: that one is already on the list.", 409);
-  if (!process.env.GITHUB_TOKEN) return reply("Suggestions aren't switched on yet. Please try again another day.", 503);
+  if (!ownerReady()) return reply("Suggestions aren't switched on yet. Please try again another day.", 503);
   if (tooMany(req, "suggest")) return reply("Too many tries. Wait 10 minutes and try again.", 429);
   try {
-    await github("POST", "/issues", { title: `Suggested by a visitor: ${listing.name.replace(/@/g, "")}`, labels: [LABEL], body: reviewBody([listing], RATES, "Someone sent this in from the site. Open the link and check it before you say yes. Topic, prize and place are empty; you can fill them in later in `data/listings.json`.") });
+    await sendSuggestion(listing);
     return reply("Thank you!");
   } catch (e) {
     console.error("suggest", e);

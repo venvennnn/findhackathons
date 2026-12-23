@@ -7,12 +7,8 @@ There is no database. The whole list is one file, `data/listings.json`, and the 
 ## How it runs
 
 1. **You add and remove listings yourself,** by ticking rows in the Google Sheet and asking Claude to refresh the site, or by editing `data/listings.json`. Nothing searches the web on its own.
-2. **Suggestions from visitors** arrive as a checklist under **Issues**, and GitHub emails you.
-3. You **tick the ones you want and press Close issue**. They are on the site a few minutes later.
-4. **Every Monday, about 9 am,** subscribers get an email with what's new and what's closing.
-5. For a big one (Rs 10 lakh or more in cash, or a very well-known host) the checklist has a second box, **Also email everyone who asked for big alerts**. At most one alert goes out in 7 days.
-
-Only the repository's owner can approve: closing a checklist from another account does nothing.
+2. **Suggestions from visitors** are emailed to you. Nothing goes on the site until you add it.
+3. **Every Monday, about 9 am,** subscribers get an email with what's new and what's closing.
 
 ## Setting it up
 
@@ -36,11 +32,9 @@ Emails come from `hello@findhackathons.xyz`. To change that, set `MAIL_FROM` in 
 
 The free plan sends up to 100 confirmation emails a day. The weekly email and alerts use Resend's separate marketing allowance.
 
-### 3. Suggestions from visitors (GitHub token)
+### 3. Suggestions from visitors
 
-1. In GitHub: **Settings (your account) > Developer settings > Fine-grained tokens > Generate new token**.
-2. Give it access to **only this repository**, with **Issues: Read and write** and nothing else.
-3. Save it in Vercel as `GITHUB_TOKEN`. Tokens expire, so note the date.
+Save the address that should get them in Vercel as `OWNER_EMAIL`. It uses the same `RESEND_API_KEY`. Don't write the address in this repository, because it is public.
 
 ### 4. View counters (GoatCounter)
 
@@ -52,7 +46,7 @@ Counts can lag by a few hours. The mailing list counter appears once 100 people 
 
 ### 5. Check it
 
-Subscribe with your own address and send in a test suggestion. An email and an issue should appear within a minute or two.
+Subscribe with your own address and send in a test suggestion. Both should reach your inbox within a minute or two.
 
 ## Everyday jobs
 
@@ -61,7 +55,7 @@ Subscribe with your own address and send in a test suggestion. An email and an i
 | Fix or remove a listing | Edit its line in `data/listings.json` on GitHub |
 | Block a whole website | Add it to `BLOCKED` in `lib/listings.ts`, and delete its listings |
 | Allow something you skipped | Delete its line in `data/skipped.json` |
-| Search the web once | Actions > Search for new listings > Run workflow. Checks ML Contests only, unless you add an `ANTHROPIC_API_KEY` secret |
+| Search the web once | Actions > Search for new listings > Run workflow. It opens a checklist under Issues: tick what you want and press Close issue. Checks ML Contests only, unless you add an `ANTHROPIC_API_KEY` secret |
 | Look at subscribers | Resend > Audience |
 
 ## On your own computer
