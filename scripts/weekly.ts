@@ -1,28 +1,13 @@
-// The Monday email: what was added in the last 7 days, and what closes in the next 10.
-import { addDays, daysBetween, isOpen, sortListings, todayInIndia } from "../lib/listings.ts";
-import { mailReady, sendToList, weeklyEmail } from "../lib/mail.ts";
-import { freshRates } from "../lib/sources.ts";
-import { getListings, getState, saveState } from "./files.ts";
+// Prints the newsletter, ready to paste into Substack: what was added in the last 7 days, and what closes in the next 10.
+import { type Listing, KIND_NAME, addDays, dateText, daysBetween, isOpen, leftText, prizeText, sortListings, todayInIndia } from "../lib/listings.ts";
+import { SITE_URL } from "../lib/site.ts";
+import { getListings, getState } from "./files.ts";
 
-const dry = process.argv.includes("--dry");
-const today = todayInIndia(), state = getState();
-if (!dry) { // keeps the dollar prizes on the site up to date
-  state.rates = await freshRates(state.rates, today).catch((e) => { console.log(`Kept the old exchange rates: ${e.message}`); return state.rates; });
-  saveState(state);
-}
+const today = todayInIndia(), { rates } = getState();
 const open = getListings().filter((l) => isOpen(l, today));
-const fresh = sortListings(open.filter((l) => l.added && daysBetween(l.added, today) <= 7), "high", state.rates);
-const isNew = new Set(fresh.map((l) => l.id));
-const soon = open.filter((l) => l.deadline && l.deadline > today && l.deadline <= addDays(today, 10) && !isNew.has(l.id));
-const closing = sortListings(sortListings(soon, "high", state.rates).slice(0, 12), "date", state.rates); // the 12 biggest, soonest first
-const mail = weeklyEmail(fresh, closing, state.rates, today);
-console.log(`${fresh.length} new, ${closing.length} closing soon`);
-if (dry) console.log(`${mail.subject}\n\n${mail.text}`);
-else if (!mailReady()) console.log("Not sent: RESEND_API_KEY isn't set.");
-else if (state.lastWeekly && daysBetween(state.lastWeekly, today) < 6) console.log(`Not sent: this week's email went out on ${state.lastWeekly}.`);
-else if (!fresh.length && !closing.length) console.log("Not sent: nothing new and nothing closing.");
-else {
-  const n = await sendToList("weekly", mail);
-  console.log(n ? `Sent to ${n}` : "Not sent: nobody has signed up yet.");
-  if (n) { state.lastWeekly = today; saveState(state); }
-}
+const fresh = sortListings(open.filter((l) => l.added && daysBetween(l.added, today) <= 7), "high", rates);
+const soon = open.filter((l) => l.deadline && l.deadline > today && l.deadline <= addDays(today, 10) && !fresh.includes(l));
+const closing = sortListings(sortListings(soon, "high", rates).slice(0, 12), "date", rates); // the 12 biggest, soonest first
+const row = (l: Listing) => `${l.name}\n${KIND_NAME[l.type]}, ${prizeText(l.prize, rates)}, ${[dateText(l), leftText(l, today)].filter(Boolean).join(", ")}\n${l.note ? `${l.note}\n` : ""}${l.url}\n`;
+const title = [fresh.length && `${fresh.length} new this week`, closing.length && `${closing.length} closing soon`].filter(Boolean).join(", ") || "Nothing new this week";
+console.log([title, fresh.length && `NEW THIS WEEK\n\n${fresh.map(row).join("\n")}`, closing.length && `CLOSING IN THE NEXT 10 DAYS\n\n${closing.map(row).join("\n")}`, `Full list: ${SITE_URL}`].filter(Boolean).join("\n\n"));

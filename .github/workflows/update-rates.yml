@@ -1,4 +1,4 @@
-name: Monday email
+name: Update dollar rates
 on:
   schedule:
     - cron: "23 3 * * 1" # Monday, 8:53 am in India
@@ -6,17 +6,14 @@ on:
 permissions: { contents: write }
 concurrency: { group: data }
 jobs:
-  send:
+  rates:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 24 }
-      - run: node scripts/weekly.ts
-        env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
+      - run: node scripts/rates.ts
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
@@ -26,4 +23,4 @@ jobs:
           git commit -m "$MESSAGE"
           git pull --rebase
           git push
-        env: { MESSAGE: "Monday: update rates and email date" }
+        env: { MESSAGE: "Update dollar rates" }

@@ -1,5 +1,5 @@
 // The checklist on GitHub: writing it, and reading back what was ticked.
-import { type Listing, type Rates, KIND_NAME, cleanListing, dateText, isBig, placeText, prizeText, topicName } from "./listings.ts";
+import { type Listing, type Rates, KIND_NAME, cleanListing, dateText, placeText, prizeText, topicName } from "./listings.ts";
 
 export const LABEL = "to-review";
 const pack = (l: Listing) => Buffer.from(JSON.stringify(l)).toString("base64");
@@ -13,7 +13,6 @@ function item(l: Listing, r: Rates) {
     `  ${facts}`,
     ...(l.note ? [`  ${plain(l.note)}`] : []),
     `  <${l.url.replace(/[<>\s]/g, "")}>`,
-    ...(isBig(l, r) ? ["  - [ ] Also email everyone who asked for big alerts"] : []),
     `  <!-- item:${pack(l)} -->`,
   ].join("\n");
 }
@@ -38,7 +37,7 @@ export function split(finds: Listing[], r: Rates) {
 export function readReview(body: string, today: string) {
   const text = body.replace(/\r\n/g, "\n");
   const all = /^- \[[xX]\] \*\*Add everything below\*\*/m.test(text);
-  const yes: { listing: Listing; alert: boolean }[] = [], no: Listing[] = [];
+  const yes: Listing[] = [], no: Listing[] = [];
   let expired = 0;
   // Each item starts at a top-level tick box and ends at its own hidden note.
   for (const part of text.split(/^(?=- \[[ xX]\] )/m)) {
@@ -48,12 +47,12 @@ export function readReview(body: string, today: string) {
     try { raw = JSON.parse(Buffer.from(note[1], "base64").toString()); } catch { continue; }
     const listing = cleanListing(raw, today);
     if (!listing) { expired++; continue; }
-    if (all || /^- \[[xX]\] /.test(part)) yes.push({ listing, alert: /^ +- \[[xX]\] Also email/m.test(part) });
+    if (all || /^- \[[xX]\] /.test(part)) yes.push(listing);
     else no.push(listing);
   }
   return { yes, no, expired };
 }
 export function itemsIn(body: string, today: string) {
   const { yes, no } = readReview(body, today);
-  return [...yes.map((y) => y.listing), ...no];
+  return [...yes, ...no];
 }

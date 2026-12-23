@@ -16,8 +16,6 @@ jobs:
         with: { node-version: 24 }
       - run: node scripts/approve.ts
         env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          MAIL_FROM: ${{ vars.MAIL_FROM }}
           REPLY_FILE: ${{ runner.temp }}/reply.md
       - name: Save
         run: |

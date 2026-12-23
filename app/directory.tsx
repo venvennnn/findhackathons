@@ -3,7 +3,7 @@ import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
 import { type Count } from "@/lib/counts.ts";
 import { calendarName, feedLinks, googleLink } from "@/lib/calendar.ts";
 import { FILTERS, KIND_NAME, NO_PICKS, alsoHost, runBy, type FilterKey, type Listing, type Picks, type Rates, type Sort, dateText, leftText, matches, picksText, placeText, prizeText, showDay, sortListings, topicName } from "@/lib/listings.ts";
-import { SITE_NAME, TAGLINE } from "@/lib/site.ts";
+import { NEWSLETTER, SITE_NAME, TAGLINE } from "@/lib/site.ts";
 import { Calendar, Clock, Info, Lines, Mail, Plus } from "./icons.tsx";
 
 const STEP = 60;
@@ -17,7 +17,7 @@ async function post(path: string, body: object): Promise<{ ok: boolean; message:
   }
 }
 
-export default function Directory({ listings, rates, today, counts }: { listings: Listing[]; rates: Rates; today: string; counts: Count[] }) {
+export default function Directory({ listings, rates, today, counts, canSuggest }: { listings: Listing[]; rates: Rates; today: string; counts: Count[]; canSuggest: boolean }) {
   const [picks, setPicks] = useState<Picks>(NO_PICKS);
   const [sort, setSort] = useState<Sort>("date");
   const [shown, setShown] = useState(STEP);
@@ -51,8 +51,8 @@ export default function Directory({ listings, rates, today, counts }: { listings
         <nav aria-label="On this page">
           <a href="#soon"><Clock />Closing soon</a>
           <a href="#list"><Lines />Full list</a>
-          <a href="#email"><Mail />Weekly email</a>
-          <a href="#add" onClick={() => setOpen("suggest")}><Plus />Add a hackathon</a>
+          <a href="#email"><Mail />Newsletter</a>
+          {canSuggest && <a href="#add" onClick={() => setOpen("suggest")}><Plus />Add a hackathon</a>}
           <a href="#about"><Info />About</a>
         </nav>
       </header>
@@ -88,7 +88,7 @@ export default function Directory({ listings, rates, today, counts }: { listings
             <h2>Closing soon</h2>
             <ul>{soon.map((l) => <li key={l.id}><a href={l.url} target="_blank" rel="noopener">{l.name}</a> <b>{leftText(l, today)}</b></li>)}</ul>
           </section>
-          <Subscribe />
+          <Newsletter />
         </div>
 
         <div className="bar" id="list">
@@ -104,7 +104,7 @@ export default function Directory({ listings, rates, today, counts }: { listings
           <div>
             <button type="button" className="btn" disabled={!dated} aria-expanded={open === "calendar"} onClick={() => setOpen(open === "calendar" ? "" : "calendar")}>Add all {dated} to your calendar</button>
             <span>{said ? `Only what your filters show: ${said}` : "Choose filters above to add only some of them."}</span>
-            <button type="button" className="btn" aria-expanded={open === "suggest"} onClick={() => setOpen(open === "suggest" ? "" : "suggest")}><Plus />Add a missing hackathon</button>
+            {canSuggest && <button type="button" className="btn" aria-expanded={open === "suggest"} onClick={() => setOpen(open === "suggest" ? "" : "suggest")}><Plus />Add a missing hackathon</button>}
           </div>
           {open === "calendar" && (
             <div className="drop">
@@ -126,7 +126,7 @@ export default function Directory({ listings, rates, today, counts }: { listings
         <p>{SITE_NAME} collects open hackathons, machine learning contests and startup grants from around the web. Every new listing is checked by a person before it goes up.</p>
         <p>Dates and rules can change. Check the official page before you apply.</p>
         <p>Prizes in other currencies are changed to US dollars at rates from {showDay(rates.date)}, so &ldquo;about&rdquo; means rounded.</p>
-        <p className="small">If you sign up for emails, your address is used only for those emails and is kept with our email service, Resend. Every email has an unsubscribe link.</p>
+        <p className="small">The newsletter runs on Substack, so this site never sees or stores your email address.</p>
       </footer>
     </div>
   );
@@ -153,35 +153,13 @@ function Row({ l, rates, today }: { l: Listing; rates: Rates; today: string }) {
 
 const Trap = () => <div className="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>;
 
-function Subscribe() {
-  const [state, setState] = useState<"ready" | "busy" | "done">("ready");
-  const [error, setError] = useState("");
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    if (!f.get("weekly") && !f.get("big")) return setError("Tick at least one kind of email.");
-    setState("busy"); setError("");
-    const r = await post("/api/subscribe", { email: f.get("email"), weekly: !!f.get("weekly"), big: !!f.get("big"), website: f.get("website") });
-    setState(r.ok ? "done" : "ready"); setError(r.ok ? "" : r.message);
-  }
-  return (
-    <section className="panel" id="email">
-      <h2><Mail />Get new hackathons by email</h2>
-      {state === "done" ? (
-        <p role="status"><b>Almost done.</b> Open the email we just sent you and choose &ldquo;Confirm&rdquo;. If it isn&rsquo;t there, look in spam.</p>
-      ) : (
-        <form onSubmit={submit}>
-          <label className="tick"><input type="checkbox" name="weekly" defaultChecked />Every Monday: what&rsquo;s new and what&rsquo;s closing</label>
-          <label className="tick"><input type="checkbox" name="big" defaultChecked />When a big hackathon comes up</label>
-          <div className="row"><input className="box" type="email" name="email" required autoComplete="email" aria-label="Your email address" placeholder="you@example.com" /><button className="btn" disabled={state === "busy"}>{state === "busy" ? "Sending" : "Subscribe"}</button></div>
-          <Trap />
-          <div role="alert" className="error">{error}</div>
-          <div className="small">Free. Every email has an unsubscribe link.</div>
-        </form>
-      )}
-    </section>
-  );
-}
+const Newsletter = () => (
+  <section className="panel" id="email">
+    <h2><Mail />Get new hackathons by email</h2>
+    <p>What&rsquo;s new and what&rsquo;s closing soon, in our free newsletter on Substack.</p>
+    <p><a className="btn" href={NEWSLETTER} target="_blank" rel="noopener">Subscribe on Substack</a></p>
+  </section>
+);
 
 function Suggest() {
   const [state, setState] = useState<"ready" | "busy" | "done">("ready");
@@ -209,7 +187,6 @@ function Suggest() {
           </div>
           <Trap />
           <div className="row"><button className="btn" disabled={state === "busy"}>{state === "busy" ? "Sending" : "Send it in"}</button><span role="alert" className="error">{error}</span></div>
-          <p className="small">Suggestions are public on GitHub while we check them, so please don&rsquo;t include personal details.</p>
         </form>
       )}
     </div>
