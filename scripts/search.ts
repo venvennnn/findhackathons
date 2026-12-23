@@ -1,4 +1,4 @@
-// Runs every morning. Finds new listings and opens a checklist on GitHub. Changes nothing on the site by itself.
+// Runs only when started by hand. Finds new listings and opens a checklist on GitHub. Changes nothing on the site by itself.
 import { cleanListing, nameKey, newOnly, showDay, sortListings, todayInIndia, urlKey, isOpen } from "../lib/listings.ts";
 import { github } from "../lib/github.ts";
 import { LABEL, itemsIn, reviewBody, split } from "../lib/review.ts";
@@ -40,7 +40,7 @@ else {
     await github("POST", "/issues", {
       title: `${finds.length} new to review, ${showDay(today)}${parts.length > 1 ? ` (part ${i + 1} of ${parts.length})` : ""}`,
       labels: [LABEL], assignees: process.env.GITHUB_REPOSITORY_OWNER ? [process.env.GITHUB_REPOSITORY_OWNER] : [],
-      body: reviewBody(part, state.rates, ["The daily search found these. Details come from web pages and can be wrong, so open the link when something looks off.", ...notes].join("\n\n")),
+      body: reviewBody(part, state.rates, ["The search found these. Details come from web pages and can be wrong, so open the link when something looks off.", ...notes].join("\n\n")),
     });
   state.lastSearch = today;
   saveState(state);

@@ -1,10 +1,15 @@
 // The Monday email: what was added in the last 7 days, and what closes in the next 10.
 import { addDays, daysBetween, isOpen, sortListings, todayInIndia } from "../lib/listings.ts";
 import { mailReady, sendToList, weeklyEmail } from "../lib/mail.ts";
+import { freshRates } from "../lib/sources.ts";
 import { getListings, getState, saveState } from "./files.ts";
 
 const dry = process.argv.includes("--dry");
 const today = todayInIndia(), state = getState();
+if (!dry) { // keeps the dollar prizes on the site up to date
+  state.rates = await freshRates(state.rates, today).catch((e) => { console.log(`Kept the old exchange rates: ${e.message}`); return state.rates; });
+  saveState(state);
+}
 const open = getListings().filter((l) => isOpen(l, today));
 const fresh = sortListings(open.filter((l) => l.added && daysBetween(l.added, today) <= 7), "high", state.rates);
 const isNew = new Set(fresh.map((l) => l.id));

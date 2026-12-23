@@ -26,4 +26,4 @@ jobs:
           git commit -m "$MESSAGE"
           git pull --rebase
           git push
-        env: { MESSAGE: "Monday email sent" }
+        env: { MESSAGE: "Monday: update rates and email date" }
