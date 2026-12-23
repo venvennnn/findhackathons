@@ -117,3 +117,17 @@ test("daily search opens a checklist with real finds only, and changes no listin
   assert.deepEqual(f.read("listings.json"), []);
   assert.equal(f.read("state.json").lastSearch, today);
 });
+
+test("a visitor's suggestion is emailed to the owner, and only when that is set up", async () => {
+  const { ownerReady, sendSuggestion } = await import("../lib/mail.ts");
+  delete process.env.OWNER_EMAIL;
+  assert.equal(ownerReady(), false);
+  process.env.OWNER_EMAIL = "owner@example.com";
+  assert.equal(ownerReady(), true);
+  log = [];
+  await sendSuggestion(cleanListing({ name: "A <b>bold</b> hack", url: "https://bold.example/x", type: "hackathon", note: "<script>hi" }, today)!);
+  const mail = log.find((l) => l.path === "/emails")!.body;
+  assert.deepEqual(mail.to, ["owner@example.com"]);
+  assert.match(mail.text, /https:\/\/bold\.example\/x/);
+  assert.ok(!mail.html.includes("<script>") && !mail.html.includes("<b>bold"));
+});

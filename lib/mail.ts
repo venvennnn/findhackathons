@@ -96,6 +96,16 @@ export async function sendConfirm(email: string, weekly: boolean, big: boolean) 
     text: `You asked for ${what}.\n\nConfirm here (works for 7 days):\n${link}\n\nDidn't ask for this? Ignore it and you won't hear from us again.`,
   });
 }
+/** A visitor's suggestion goes straight to the owner. Their address stays in Vercel, because this repository is public. */
+export const ownerReady = () => mailReady() && !!cleanEmail(process.env.OWNER_EMAIL);
+export async function sendSuggestion(l: Listing) {
+  const rows: [string, string][] = [["Name", l.name], ["Link", l.url], ["Type", KIND_NAME[l.type]], ["Deadline", dateText(l)], ["Note", l.note || "None"]];
+  await call("POST", "/emails", {
+    from: FROM(), to: [cleanEmail(process.env.OWNER_EMAIL)], subject: `Suggested: ${l.name}`,
+    html: page(`<p>Someone suggested this on the site:</p>${rows.map(([k, v]) => `<p style="margin:0 0 8px"><b>${k}:</b> ${k === "Link" ? `<a href="${html(v)}" style="color:#0000cc">${html(v)}</a>` : html(v)}</p>`).join("")}`, "It isn't on the site yet. Check the link first; to list it, add it to your sheet and refresh the site."),
+    text: `Someone suggested this on the site:\n\n${rows.map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nIt isn't on the site yet. Check the link first; to list it, add it to your sheet and refresh the site.`,
+  });
+}
 export function weeklyEmail(fresh: Listing[], closing: Listing[], r: Rates, today: string) {
   const block = (title: string, l: Listing[]) => (l.length ? `<h2 style="font-size:21px;color:#990000;margin:22px 0 12px">${title}</h2>${l.map((x) => rowHtml(x, r, today)).join("")}` : "");
   const subject = fresh.length ? `${fresh.length} new this week${closing.length ? `, ${closing.length} closing soon` : ""}` : `${closing.length} closing soon`;
