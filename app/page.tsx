@@ -2,13 +2,20 @@ import { LISTINGS, RATES } from "@/lib/data.ts";
 import { isOpen, todayInIndia } from "@/lib/listings.ts";
 import { getCounts } from "@/lib/counts.ts";
 import { ownerReady } from "@/lib/mail.ts";
-import { SITE_HOST, SITE_NAME, SITE_URL } from "@/lib/site.ts";
+import { ABOUT, NEWSLETTER, SITE_HOST, SITE_NAME, SITE_URL } from "@/lib/site.ts";
 import Directory from "./directory.tsx";
 
 export const revalidate = 3600; // "days left" and the counters refresh every hour
 
-// Tells Google the site's name, so results say "Find Hackathons" and not the address.
-const SITE_DATA = JSON.stringify({ "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, alternateName: SITE_HOST, url: `${SITE_URL}/` });
+// Tells search engines and AI tools what this site is and who runs it, in a form they can read.
+const HOME = `${SITE_URL}/`;
+const SITE_DATA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${HOME}#org`, name: SITE_NAME, url: HOME, logo: `${SITE_URL}/logo.png`, description: ABOUT, sameAs: [NEWSLETTER] },
+    { "@type": "WebSite", "@id": `${HOME}#site`, name: SITE_NAME, alternateName: SITE_HOST, url: HOME, description: ABOUT, inLanguage: "en", publisher: { "@id": `${HOME}#org` } },
+  ],
+});
 
 export default async function Home() {
   const today = todayInIndia();
