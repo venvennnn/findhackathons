@@ -4,6 +4,7 @@ import { calendarFile, feedLinks, googleLink } from "../lib/calendar.ts";
 import { LISTINGS, RATES } from "../lib/data.ts";
 import { isBlocked, runBy, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
 import { readDay, readFound, readPrize, readRates } from "../lib/sources.ts";
+import { PAGES, pagePicks } from "../lib/pages.ts";
 import { readReview, reviewBody, split } from "../lib/review.ts";
 
 const T = "2026-12-23";
@@ -106,4 +107,8 @@ test("source helpers", () => {
   const xml = "<Cube time='2026-12-22'><Cube currency='USD' rate='1.07'/><Cube currency='INR' rate='99.0'/></Cube>";
   assert.deepEqual(readRates(xml, old, T), { date: "2026-12-22", perUsd: { INR: 92.5234, AED: 3.67, EUR: 0.934579 } });
   assert.equal(readRates("broken", old, T), old);
+});
+test("search pages use real filters", () => {
+  assert.equal(new Set(PAGES.map((p) => p.slug)).size, PAGES.length);
+  for (const p of PAGES) assert.deepEqual(queryToPicks(new URLSearchParams(picksToQuery(pagePicks(p)))), pagePicks(p), p.slug);
 });

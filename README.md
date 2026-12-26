@@ -11,6 +11,10 @@ There is no database. The whole list is one file, `data/listings.json`, and the 
 3. **The newsletter is on Substack:** [findhackathons.substack.com](https://findhackathons.substack.com/). Ask Claude for this week's text, or run `npm run weekly`, then paste it in and send.
 4. **Every Monday** the dollar exchange rates update by themselves.
 
+## Pages for search engines
+
+`lib/pages.ts` holds the pages people can land on from a search, such as `/hackathons-in-india`. Each is the same list with some filters already chosen. Add a line there to make another one; the footer links and the sitemap follow by themselves.
+
 ## Setting it up
 
 ### 1. Put the site online (Vercel)

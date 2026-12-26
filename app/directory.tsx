@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState, type FormEvent } from "react";
 import { type Count } from "@/lib/counts.ts";
 import { calendarName, feedLinks, googleLink } from "@/lib/calendar.ts";
 import { FILTERS, KIND_NAME, NO_PICKS, alsoHost, runBy, type FilterKey, type Listing, type Picks, type Rates, type Sort, dateText, leftText, matches, picksText, placeText, prizeText, showDay, sortListings, topicName } from "@/lib/listings.ts";
+import { PAGES } from "@/lib/pages.ts";
 import { COFFEE, NEWSLETTER, SITE_NAME, TAGLINE } from "@/lib/site.ts";
 import { Calendar, Clock, Cup, Info, Lines, Mail, Plus } from "./icons.tsx";
 
@@ -17,8 +18,8 @@ async function post(path: string, body: object): Promise<{ ok: boolean; message:
   }
 }
 
-export default function Directory({ listings, rates, today, counts, canSuggest }: { listings: Listing[]; rates: Rates; today: string; counts: Count[]; canSuggest: boolean }) {
-  const [picks, setPicks] = useState<Picks>(NO_PICKS);
+export default function Directory({ listings, rates, today, counts, canSuggest, start = NO_PICKS, title, about }: { listings: Listing[]; rates: Rates; today: string; counts: Count[]; canSuggest: boolean; start?: Picks; title?: string; about?: string }) {
+  const [picks, setPicks] = useState<Picks>(start);
   const [sort, setSort] = useState<Sort>("date");
   const [shown, setShown] = useState(STEP);
   const [open, setOpen] = useState<"" | "calendar" | "suggest">("");
@@ -26,7 +27,7 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
   const slow = useDeferredValue(picks);
   const rows = useMemo(() => sortListings(listings.filter((l) => matches(l, slow)), sort, rates), [listings, slow, sort, rates]);
   const counted = useMemo(() => FILTERS.map((f) => ({ ...f, options: f.options.filter(([v]) => !v || listings.some((l) => matches(l, { ...NO_PICKS, [f.key]: v }))).map(([v, label]) => ({ v, label, n: listings.filter((l) => matches(l, { ...slow, [f.key]: v })).length })) })), [listings, slow]);
-  const soon = useMemo(() => sortListings(listings.filter((l) => l.deadline), "date", rates).slice(0, 9), [listings, rates]);
+  const soon = useMemo(() => sortListings(listings.filter((l) => l.deadline && matches(l, start)), "date", rates).slice(0, 9), [listings, rates, start]);
   const dated = rows.filter((l) => l.deadline).length;
   const links = feedLinks(picks);
   const said = picksText(picks);
@@ -45,8 +46,7 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
     <div className="wrap">
       <header className="top">
         <div>
-          <h1>{SITE_NAME}</h1>
-          <p>{TAGLINE}</p>
+          {title ? <><p className="home"><a href="/">{SITE_NAME}</a></p><h1 className="sub">{title}</h1><p>{about}</p></> : <h1>{SITE_NAME} <span>{TAGLINE}</span></h1>}
         </div>
         <nav aria-label="On this page">
           <a href="#soon"><Clock />Closing soon</a>
@@ -86,7 +86,7 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
         <div className="pair">
           <section className="panel" id="soon">
             <h2>Closing soon</h2>
-            <ul>{soon.map((l) => <li key={l.id}><a href={l.url} target="_blank" rel="noopener">{l.name}</a> <b>{leftText(l, today)}</b></li>)}</ul>
+            <ul>{soon.map((l) => <li key={l.id}><a href={l.url} target="_blank" rel="noopener">{l.name}</a> <span className="due">{leftText(l, today)}</span></li>)}</ul>
           </section>
           <div className="stack">
             <Newsletter />
@@ -126,6 +126,7 @@ export default function Directory({ listings, rates, today, counts, canSuggest }
       </main>
 
       <footer className="foot" id="about">
+        <nav className="lists" aria-label="Lists">{title && <a href="/">Everything</a>}{PAGES.filter((p) => p.title !== title).map((p) => <a key={p.slug} href={`/${p.slug}`}>{p.title}</a>)}</nav>
         <p>{SITE_NAME} collects open hackathons, machine learning contests and startup grants from around the web. Every new listing is checked by a person before it goes up.</p>
         <p>Dates and rules can change. Check the official page before you apply.</p>
         <p>Prizes in other currencies are changed to US dollars at rates from {showDay(rates.date)}, so &ldquo;about&rdquo; means rounded.</p>
@@ -140,16 +141,16 @@ function Row({ l, rates, today }: { l: Listing; rates: Rates; today: string }) {
   const prize = prizeText(l.prize, rates);
   return (
     <article className="cols">
-      <div className="c1"><b>{dateText(l)}</b><span>{leftText(l, today)}</span></div>
+      <div className="c1"><span className="strong">{dateText(l)}</span><span className="left">{leftText(l, today)}</span></div>
       <div className="c2">
         <a className="name" href={l.url} target="_blank" rel="noopener">{l.name}</a>
         {l.region === "india" && <span className="india">India</span>}
-        {add && <a className="cal" href={add} target="_blank" rel="noopener" aria-label={`Add ${l.name} to Google Calendar`} title="Add to Google Calendar"><Calendar /></a>}
+        {add && <a className="cal" href={add} target="_blank" rel="noopener nofollow" aria-label={`Add ${l.name} to Google Calendar`} title="Add to Google Calendar"><Calendar /></a>}
         {l.note && <div>{l.note}</div>}
         <div className="where">{[alsoHost(l), placeText(l), l.dates, l.results && `Results: ${l.results}`].filter(Boolean).join(" - ")}</div>
       </div>
       <div className="c3">{runBy(l)}, <span className={l.type}>{KIND_NAME[l.type]}</span><div className="small">{l.topics.map(topicName).join(", ") || "Topic not listed"}</div></div>
-      <div className="c4">{prize === "Not listed" ? <span className="small">Not listed</span> : <b>{prize}</b>}</div>
+      <div className="c4">{prize === "Not listed" ? <span className="small">Not listed</span> : <span className="strong">{prize}</span>}</div>
     </article>
   );
 }
