@@ -1,2 +1,6 @@
+import { PAGES } from "@/lib/pages.ts";
 import { SITE_URL } from "@/lib/site.ts";
-export default function sitemap() { return [{ url: SITE_URL, changeFrequency: "daily" as const }]; }
+// The site is rebuilt whenever a listing changes, so the build time is when the pages last changed.
+export default function sitemap() {
+  return ["/", ...PAGES.map((p) => `/${p.slug}`)].map((path) => ({ url: SITE_URL + path, lastModified: new Date() }));
+}
