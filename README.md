@@ -19,7 +19,7 @@ In the Vercel project for this repository:
 
 - **Settings > Build and Deployment > Root Directory:** clear it. The old site lived in `frontend`; this one is at the top level.
 - **Settings > Environment Variables:** delete `BACKEND_URL`. Add the ones below as you get them, then redeploy.
-- **Settings > Domains:** add `findhackathons.xyz`.
+- **Settings > Domains:** add `findhackathons.xyz` and `www.findhackathons.xyz`, with the first redirecting to the www one. Search engines are told the www address is the main one (`SITE_URL` in `lib/site.ts`).
 
 The list, filters, sorting and calendar work with no keys at all. Each step below switches on one more thing.
 
@@ -52,6 +52,7 @@ Send in a test suggestion. It should reach your inbox within a minute or two.
 | Block a whole website | Add it to `BLOCKED` in `lib/listings.ts`, and delete its listings |
 | Allow something you skipped | Delete its line in `data/skipped.json` |
 | Search the web once | Actions > Search for new listings > Run workflow. It opens a checklist under Issues: tick what you want and press Close issue. Checks ML Contests only, unless you add an `ANTHROPIC_API_KEY` secret |
+| Add a page for a popular search, such as AI hackathons | Add it to `LIST_PAGES` in `lib/pages.ts` |
 | Look at subscribers | Your Substack dashboard |
 
 ## On your own computer

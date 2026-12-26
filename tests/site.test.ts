@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { calendarFile, feedLinks, googleLink } from "../lib/calendar.ts";
 import { LISTINGS, RATES } from "../lib/data.ts";
 import { isBlocked, runBy, FILTERS, NO_PICKS, TOPICS, cashUsd, cleanListing, isDay, matches, newOnly, picksToQuery, prizeText, queryToPicks, sortListings, todayInIndia, urlKey, type Listing } from "../lib/listings.ts";
+import { LIST_PAGES } from "../lib/pages.ts";
+import { DESCRIPTION, TITLE } from "../lib/site.ts";
 import { readDay, readFound, readPrize, readRates } from "../lib/sources.ts";
 import { readReview, reviewBody, split } from "../lib/review.ts";
 
@@ -37,6 +39,16 @@ test("filters survive the trip through a web address, and junk is ignored", () =
   for (const f of FILTERS) for (const [v] of f.options) assert.equal(queryToPicks(new URLSearchParams(picksToQuery({ ...NO_PICKS, [f.key]: v })))[f.key], v);
   assert.deepEqual(queryToPicks(new URLSearchParams("type=evil&region=<b>")), NO_PICKS);
   assert.ok(LISTINGS.filter((l) => matches(l, { ...NO_PICKS, type: "ml" })).every((l) => l.type === "ml"));
+});
+test("every page has its own short title and description, and real filters", () => {
+  const pages = [{ title: TITLE, description: DESCRIPTION }, ...LIST_PAGES];
+  for (const p of pages) assert.ok(p.title.length <= 60 && p.description.length >= 70 && p.description.length <= 160, p.title);
+  for (const key of ["title", "description"] as const) assert.equal(new Set(pages.map((p) => p[key])).size, pages.length);
+  for (const p of LIST_PAGES) {
+    assert.match(p.slug, /^[a-z-]+$/);
+    assert.deepEqual(queryToPicks(new URLSearchParams(picksToQuery(p.picks))), p.picks);
+    assert.ok(LISTINGS.some((l) => matches(l, p.picks)), `${p.slug} is empty`);
+  }
 });
 test("the date follows India time", () => assert.equal(todayInIndia(new Date("2026-12-23T19:00:00Z")), "2026-12-24"));
 test("calendar", () => {
